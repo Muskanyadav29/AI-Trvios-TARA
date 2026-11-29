@@ -16,6 +16,16 @@ from clean_app.domain.repositories.trip_repository import TripRepository
 from clean_app.domain.repositories.vector_store import VectorStore
 
 
+def _haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Computes great-circle distance between two GPS coordinates in kilometers."""
+    r = 6371.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlam = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2.0) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlam / 2.0) ** 2
+    return round(r * 2.0 * math.atan2(math.sqrt(a), math.sqrt(1.0 - a)), 2)
+
+
 # High-precision coordinates database for top travel hubs & attractions
 DESTINATION_GEO_REGISTRY: dict[str, dict[str, Any]] = {
     "Manali": {
@@ -254,6 +264,8 @@ class MultiAgentSwarmUseCase:
 
         # Distribute into day clusters
         total_dist_km = 0.0
+        prev_last_wp: MapWaypoint | None = None
+
         for d in range(1, days + 1):
             day_wps = [w for w in waypoints if w.day == d]
             if not day_wps:
@@ -271,9 +283,23 @@ class MultiAgentSwarmUseCase:
                 waypoints.append(fallback_wp)
                 day_wps = [fallback_wp]
 
-            # Calculate day intra-transit distance
-            day_km = len(day_wps) * 12.5 + 8.0
+            # Calculate realistic transit distance using Haversine with terrain circuity
+            circuity = 1.65 if geo_info.get("altitude", 0) > 2000 else 1.35
+            day_geo_km = 0.0
+
+            # Inter-day transit from previous day's end to current day's start
+            if prev_last_wp:
+                inter_day = _haversine_km(prev_last_wp.lat, prev_last_wp.lng, day_wps[0].lat, day_wps[0].lng)
+                day_geo_km += inter_day
+
+            # Intra-day transit between attractions
+            for idx in range(len(day_wps) - 1):
+                day_geo_km += _haversine_km(day_wps[idx].lat, day_wps[idx].lng, day_wps[idx + 1].lat, day_wps[idx + 1].lng)
+            
+            # Baseline intra-city terminal access buffer (8-15 km)
+            day_km = max(15.0, (day_geo_km * circuity) + 8.0)
             total_dist_km += day_km
+            prev_last_wp = day_wps[-1]
 
             timeline.append({
                 "day": d,
