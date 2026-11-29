@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Trvios AI - Flight Price Comparison</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #ffffff;
+        --panel: #ffffff;
+        --panel-border: #dadce0;
+        --text: #3c4043;
+        --text-dark: #202124;
+        --muted: #70757a;
+        --primary: #1a73e8;
+        --primary-glow: rgba(26, 115, 232, 0.15);
+        --primary-dark: #1557b0;
+        --success: #137333;
+        --danger: #c5221f;
+        --warning: #b06000;
+        --shadow: 0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15);
+        --card-shadow: 0 1px 2px 0 rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15);
+        --radius: 8px;
+      }
+
+      body {
+        background-color: #ffffff;
+        background-image: none !important;
+        color: #3c4043;
+        font-family: 'Roboto', 'Outfit', sans-serif;
+      }
+
+      .header {
+        background: #ffffff !important;
+        border-color: #dadce0 !important;
+        box-shadow: none !important;
+        padding: 20px 24px !important;
+      }
+
+      .header h1 {
+        color: #202124 !important;
+      }
+
+      .search-card {
+        background: #ffffff !important;
+        border-color: #dadce0 !important;
+        box-shadow: none !important;
+        padding: 20px 24px !important;
+      }
+
+      .input-group label {
+        color: #70757a !important;
+      }
+
+      .input-group input {
+        background: #ffffff !important;
+        border: 1px solid #dadce0 !important;
+        color: #202124 !important;
+        border-radius: 4px !important;
+      }
+
+      .input-group input:focus {
+        border-color: #1a73e8 !important;
+        box-shadow: none !important;
+      }
+
+      .btn-search {
+        background: #1a73e8 !important;
+        color: #ffffff !important;
+        border-radius: 4px !important;
+        border: none !important;
+      }
+
+      .btn-search:hover {
+        background: #1557b0 !important;
+      }
+
+      .flights-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-top: 16px;
+      }
+
+      /* Google Flights Card Layout */
+      .flight-card {
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        box-shadow: none;
+        display: flex;
+        flex-direction: column;
+        transition: border-color 0.2s ease;
+        overflow: hidden;
+      }
+
+      .flight-card:hover {
+        border-color: #bdc1c6;
+        transform: none !important;
+        box-shadow: none !important;
+      }
+
+      .flight-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .flight-header-left {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex: 1;
+      }
+
+      .airline-logo-box {
+        width: 40px;
+        height: 40px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+
+      .airline-logo-img {
+        width: 32px;
+        height: 32px;
+        object-fit: contain;
+      }
+
+      .airline-logo-placeholder {
+        width: 32px;
+        height: 32px;
+        border-radius: 4px;
+        background: #f1f3f4;
+        color: #3c4043;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        border: 1px solid #dadce0;
+      }
+
+      .flight-summary-text {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .flight-route-title {
+        font-size: 1rem;
+        font-weight: 500;
+        color: #202124;
+      }
+
+      .flight-airline-meta {
+        font-size: 0.85rem;
+        color: #70757a;
+      }
+
+      .flight-header-middle {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+        margin-right: 32px;
+      }
+
+      .carbon-summary {
+        text-align: right;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+      }
+
+      .carbon-amount {
+        font-size: 0.9rem;
+        color: #202124;
+        font-weight: 500;
+      }
+
+      .carbon-badge {
+        font-size: 0.75rem;
+        padding: 2px 6px;
+        border-radius: 4px;
+        font-weight: 600;
+      }
+
+      .carbon-badge.better {
+        background: rgba(25, 137, 72, 0.08);
+        color: #137333;
+      }
+
+      .carbon-badge.worse {
+        background: rgba(197, 34, 31, 0.08);
+        color: #c5221f;
+      }
+
+      .flight-header-right {
+        display: flex;
+        align-items: center;
+        gap: 24px;
+      }
+
+      .flight-price {
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: #202124;
+        width: 100px;
+        text-align: right;
+      }
+
+      .btn-select {
+        background: #ffffff !important;
+        border: 1px solid #dadce0 !important;
+        color: #1a73e8 !important;
+        border-radius: 18px !important;
+        padding: 6px 16px !important;
+        font-size: 0.85rem !important;
+        font-weight: 500 !important;
+        text-decoration: none;
+        transition: background 0.2s;
+        height: auto !important;
+      }
+
+      .btn-select:hover {
+        background: #f8f9fa !important;
+      }
+
+      .btn-toggle-detail {
+        background: transparent;
+        border: none;
+        color: #70757a;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 4px;
+        border-radius: 50%;
+        transition: background 0.2s, transform 0.2s ease;
+      }
+
+      .btn-toggle-detail:hover {
+        background: #f1f3f4;
+        color: #202124;
+      }
+
+      .flight-card.expanded .chevron-icon {
+        transform: rotate(180deg);
+      }
+
+      /* Expandable Detail Body */
+      .flight-detail-body {
+        border-top: 1px solid #dadce0;
+        background: #ffffff;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .flight-detail-body.hidden {
+        display: none !important;
+      }
+
+      /* Timeline Component */
+      .timeline-container {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+
+      .segment-leg {
+        display: grid;
+        grid-template-columns: auto auto 1fr auto;
+        gap: 20px;
+        align-items: flex-start;
+      }
+
+      .segment-logo-col {
+        width: 40px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding-top: 4px;
+      }
+
+      .segment-logo-img {
+        width: 24px;
+        height: 24px;
+        object-fit: contain;
+      }
+
+      .timeline-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 16px;
+      }
+
+      .timeline-circle {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        border: 2px solid #bdc1c6;
+        background: #ffffff;
+        margin: 6px 0;
+      }
+
+      .timeline-line {
+        width: 2px;
+        flex-grow: 1;
+        background-image: linear-gradient(to bottom, #bdc1c6 50%, transparent 50%);
+        background-size: 2px 8px;
+        background-repeat: repeat-y;
+        min-height: 40px;
+      }
+
+      .segment-info-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding-top: 2px;
+      }
+
+      .segment-node {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.95rem;
+        color: #202124;
+      }
+
+      .segment-time {
+        font-weight: 500;
+      }
+
+      .segment-dot-sep {
+        color: #70757a;
+      }
+
+      .segment-airport {
+        color: #202124;
+      }
+
+      .segment-duration-row {
+        font-size: 0.85rem;
+        color: #70757a;
+        margin: 6px 0;
+      }
+
+      .segment-aircraft-row {
+        font-size: 0.85rem;
+        color: #70757a;
+        margin-top: 4px;
+        margin-bottom: 12px;
+      }
+
+      .segment-amenities-col {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        text-align: right;
+        font-size: 0.85rem;
+        color: #70757a;
+        padding-top: 2px;
+      }
+
+      .amenity-item {
+        font-size: 0.85rem;
+        color: #70757a;
+      }
+
+      /* Layover Card */
+      .layover-banner {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin: 16px 0;
+        font-size: 0.85rem;
+        color: #70757a;
+      }
+
+      .layover-line-decor {
+        height: 1px;
+        flex-grow: 1;
+        background: #dadce0;
+      }
+
+      .layover-text {
+        font-weight: 500;
+      }
+
+      /* Detail extensions inclusions info */
+      .flight-inclusions-row {
+        font-size: 0.85rem;
+        color: #70757a;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        border-top: 1px solid #dadce0;
+        padding-top: 16px;
+      }
+
+      /* Price Insights Widget style matching light theme */
+      .price-insights-card {
+        background: #f8f9fa;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        margin-bottom: 12px;
+      }
+
+      .insights-content {
+        padding: 14px 18px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 0.9rem;
+      }
+
+      .insights-content.success {
+        border-left: 4px solid #137333;
+        color: #137333;
+      }
+
+      .insights-content.warning {
+        border-left: 4px solid #b06000;
+        color: #b06000;
+      }
+
+      .insights-content.danger {
+        border-left: 4px solid #c5221f;
+        color: #c5221f;
+      }
+
+      .insights-icon {
+        font-size: 1.25rem;
+      }
+
+      /* Compare sellers section inside details */
+      .provider-comparison-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        border-top: 1px solid #dadce0;
+        padding-top: 16px;
+      }
+
+      .comparison-header {
+        font-size: 0.85rem;
+        color: #70757a;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      .provider-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 12px;
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 6px;
+      }
+
+      .provider-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.9rem;
+      }
+
+      .provider-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+      }
+
+      .provider-name-label {
+        font-weight: 500;
+        color: #202124;
+      }
+
+      .provider-tag {
+        font-size: 0.75rem;
+        padding: 1px 6px;
+        border-radius: 4px;
+      }
+
+      .provider-deal {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .provider-price {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #202124;
+      }
+
+      .btn-book {
+        background: #ffffff !important;
+        border: 1px solid #dadce0 !important;
+        color: #1a73e8 !important;
+        border-radius: 4px !important;
+        padding: 4px 12px !important;
+        font-size: 0.8rem !important;
+        font-weight: 500 !important;
+        text-decoration: none;
+      }
+
+      .btn-book:hover {
+        background: #f8f9fa !important;
+      }
+
+      /* No Results / Errors */
+      .no-results {
+        text-align: center;
+        padding: 40px 24px;
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        color: #70757a;
+      }
+
+      .no-results-icon {
+        font-size: 3rem;
+        margin-bottom: 12px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      /* Chevron Rotation */
+      .chevron-icon {
+        transition: transform 0.2s ease;
+      }
+
+      /* Skeleton Loader */
+      .skeleton-card {
+        background: #ffffff;
+        border: 1px solid #dadce0;
+        border-radius: 8px;
+        padding: 24px;
+        display: flex;
+        flex-direction: column;
+        gap: 20px;
+      }
+      
+      .skeleton-line {
+        background: linear-gradient(90deg, #f1f3f4 25%, #e8eaed 50%, #f1f3f4 75%);
+        background-size: 200% 100%;
+        animation: loadingShimmer 1.5s infinite;
+        border-radius: 4px;
+      }
+      
+      @keyframes loadingShimmer {
+        0% { background-position: 200% 0; }
+        100% { background-position: -200% 0; }
+      }
+      
+      .skeleton-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      
+      .skeleton-logo {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+      }
+      
+      .skeleton-title {
+        width: 120px;
+        height: 20px;
+      }
+      
+      .skeleton-timeline {
+        width: 250px;
+        height: 24px;
+      }
+      
+      .skeleton-price {
+        width: 80px;
+        height: 30px;
+      }
+      
+      .skeleton-comparison {
+        height: 60px;
+        border-radius: 12px;
+      }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div class="header-text">
+          <p class="eyebrow">Flight Price Comparison</p>
+          <h1>Skyscanner aggregator</h1>
+          <p class="subtitle">Search and compare flight prices in real-time. Deduplicated across multiple global sources (GDS, NDC, OTA).</p>
+        </div>
+        <div class="header-actions">
+          <div style="display: flex; gap: 8px;">
+            <a href="/" class="btn btn-secondary" style="text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              💬 Trip Chat
+            </a>
+            <a href="/voice_dashboard.html" class="btn btn-secondary" style="background: linear-gradient(135deg, #0f172a 0%, #064e3b 100%); border-color: rgba(16,185,129,0.3); color: #34d399; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              Voice Call 📞
+            </a>
+            <a href="/voice.html" class="btn btn-secondary" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%); border-color: rgba(6,182,212,0.3); color: #22d3ee; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+              Voice Mode 🎙️
+            </a>
+          </div>
+        </div>
+      </header>
+
+      <section class="search-card">
+        <form class="search-form" id="search-form">
+          <div class="input-group">
+            <label for="origin">From (Airport)</label>
+            <input type="text" id="origin" placeholder="e.g. DEL" value="DEL" minlength="3" maxlength="3" required />
+          </div>
+          <div class="input-group">
+            <label for="destination">To (Airport)</label>
+            <input type="text" id="destination" placeholder="e.g. BOM" value="BOM" minlength="3" maxlength="3" required />
+          </div>
+          <div class="input-group">
+            <label for="dep-date">Departure Date</label>
+            <input type="date" id="dep-date" value="2026-10-15" required />
+          </div>
+          <button type="submit" class="btn btn-primary btn-search" id="btn-submit">Compare Flights</button>
+        </form>
+      </section>
+
+      <main class="flights-grid" id="flights-container">
+        <!-- Default State: Search prompt -->
+        <div class="no-results" id="prompt-state">
+          <div class="no-results-icon">✈️</div>
+          <h3>Ready to compare</h3>
+          <p>Enter airport codes (e.g. DEL to BOM) and departure date, then click compare.</p>
+        </div>
+
+        <!-- Skeleton Loaders (Hidden by default) -->
+        <div class="flights-grid hidden" id="loading-state">
+          <div class="skeleton-card">
+            <div class="skeleton-header">
+              <div style="display: flex; gap: 16px; align-items: center;">
+                <div class="skeleton-line skeleton-logo"></div>
+                <div class="skeleton-line skeleton-title"></div>
+              </div>
+              <div class="skeleton-line skeleton-price"></div>
+            </div>
+            <div class="skeleton-line skeleton-timeline" style="margin: 10px 0;"></div>
+            <div class="skeleton-line skeleton-comparison"></div>
+          </div>
+          <div class="skeleton-card">
+            <div class="skeleton-header">
+              <div style="display: flex; gap: 16px; align-items: center;">
+                <div class="skeleton-line skeleton-logo"></div>
+                <div class="skeleton-line skeleton-title"></div>
+              </div>
+              <div class="skeleton-line skeleton-price"></div>
+            </div>
+            <div class="skeleton-line skeleton-timeline" style="margin: 10px 0;"></div>
+            <div class="skeleton-line skeleton-comparison"></div>
+          </div>
+        </div>
+
+        <!-- Dynamic Results injected here -->
+        <div class="flights-grid hidden" id="results-state"></div>
+      </main>
+    </div>
+
+    <script src="/flights_app.js" type="module"></script>
+  </body>
+</html>

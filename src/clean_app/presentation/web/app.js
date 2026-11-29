@@ -1063,6 +1063,15 @@ async function uploadVoiceAudio(blob) {
 micBtn.addEventListener("click", startRecording);
 recordingStopBtn.addEventListener("click", stopRecording);
 
+// Wire quick suggestion chips to auto-submit query
+document.addEventListener("click", (e) => {
+  const chip = e.target.closest(".suggestion-chip");
+  if (chip && chip.dataset.query) {
+    queryInput.value = chip.dataset.query;
+    chatForm.requestSubmit();
+  }
+});
+
 refreshHealth();
 
 // Intercept preference form submissions to stream custom itinerary query back
@@ -1089,3 +1098,267 @@ document.addEventListener("submit", (e) => {
   }
 });
 
+
+// =========================================================================
+// INTERACTIVE MAP, MULTI-AGENT SWARM & EXPORT LOGIC
+// =========================================================================
+let leafletMap = null;
+let mapMarkers = [];
+let routePolyline = null;
+let activeSwarmPlan = null;
+
+// Tab Switching
+document.querySelectorAll(".tab-btn").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-content-view").forEach((view) => view.classList.remove("active"));
+
+    btn.classList.add("active");
+    const targetId = btn.dataset.tab;
+    const targetView = document.getElementById(targetId);
+    if (targetView) {
+      targetView.classList.add("active");
+    }
+
+    if (targetId === "map-view") {
+      setTimeout(() => {
+        initOrUpdateMap();
+      }, 100);
+    }
+  });
+});
+
+function initOrUpdateMap(waypoints = null) {
+  if (typeof L === "undefined") return;
+
+  const mapContainer = document.getElementById("interactive-map");
+  if (!mapContainer) return;
+
+  if (!leafletMap) {
+    leafletMap = L.map("interactive-map", {
+      center: [28.6139, 77.2090],
+      zoom: 5,
+      zoomControl: true,
+    });
+
+    L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+      attribution: "&copy; OpenStreetMap &copy; CARTO",
+      maxZoom: 18,
+    }).addTo(leafletMap);
+  }
+
+  if (waypoints && waypoints.length > 0) {
+    // Clear old markers & polyline
+    mapMarkers.forEach((m) => leafletMap.removeLayer(m));
+    mapMarkers = [];
+    if (routePolyline) leafletMap.removeLayer(routePolyline);
+
+    const latLngs = [];
+    waypoints.forEach((wp) => {
+      latLngs.push([wp.lat, wp.lng]);
+      const marker = L.circleMarker([wp.lat, wp.lng], {
+        radius: 8,
+        fillColor: "#2563eb",
+        color: "#ffffff",
+        weight: 2,
+        opacity: 1,
+        fillOpacity: 0.9,
+      }).addTo(leafletMap);
+
+      marker.bindPopup(`
+        <div style="font-family: inherit; font-size: 0.88rem;">
+          <strong style="color: #1e3a8a;">Day ${wp.day}: ${escapeHtml(wp.name)}</strong>
+          <p style="margin: 4px 0; color: #475569;">${escapeHtml(wp.description)}</p>
+          <small style="color: #2563eb; font-weight: 600;">Type: ${escapeHtml(wp.activity_type)}</small>
+        </div>
+      `);
+
+      mapMarkers.push(marker);
+    });
+
+    // Draw route trajectory polyline
+    routePolyline = L.polyline(latLngs, {
+      color: "#2563eb",
+      weight: 3,
+      opacity: 0.75,
+      dashArray: "6, 8",
+    }).addTo(leafletMap);
+
+    leafletMap.fitBounds(L.latLngBounds(latLngs), { padding: [40, 40] });
+  }
+
+  leafletMap.invalidateSize();
+}
+
+async function executeSwarm(destination = "Manali", days = 3) {
+  try {
+    const res = await fetch("/api/swarm/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        destination: destination,
+        duration_days: days,
+        budget_level: "moderate",
+        travel_style: "balanced",
+      }),
+    });
+    if (!res.ok) throw new Error("Swarm planning failed");
+    const data = await res.json();
+    activeSwarmPlan = data;
+
+    // Update Map View Header Data
+    const destTitle = document.getElementById("map-destination-title");
+    const destSub = document.getElementById("map-destination-subtitle");
+    const effStat = document.getElementById("map-stat-efficiency");
+    const distStat = document.getElementById("map-stat-dist");
+
+    if (destTitle) destTitle.textContent = `🗺️ ${data.destination} (${data.duration_days} Days) Trajectory`;
+    if (destSub) destSub.textContent = data.summary;
+    if (effStat) effStat.textContent = `${data.logistics.route_efficiency_score}%`;
+    if (distStat) distStat.textContent = `${data.logistics.total_transit_km} km`;
+
+    // Render Timeline cards
+    const timelineContainer = document.getElementById("map-timeline-cards");
+    if (timelineContainer && data.days_timeline) {
+      timelineContainer.innerHTML = data.days_timeline
+        .map(
+          (d) => `
+        <div class="timeline-item-card">
+          <div class="timeline-item-left">
+            <span class="timeline-day-pill">Day ${d.day}</span>
+            <div>
+              <strong style="color: #0f172a; font-size: 0.92rem;">${escapeHtml(d.title)}</strong>
+              <div style="font-size: 0.8rem; color: #64748b; margin-top: 2px;">
+                Stops: ${escapeHtml(d.highlights.join(" → "))}
+              </div>
+            </div>
+          </div>
+          <span style="font-size: 0.82rem; font-weight: 600; color: #2563eb; background: rgba(37,99,235,0.08); padding: 4px 10px; border-radius: 8px;">
+            ~${d.transit_km} km
+          </span>
+        </div>
+      `
+        )
+        .join("");
+    }
+
+    // Render Agent Cards
+    const budTotal = document.getElementById("agent-budget-total");
+    const budFlight = document.getElementById("agent-budget-flight");
+    const budStay = document.getElementById("agent-budget-stay");
+    const recText = document.getElementById("agent-recommendation");
+    if (budTotal) budTotal.textContent = `₹${data.budget.estimated_total_inr.toLocaleString()}`;
+    if (budFlight) budFlight.textContent = `₹${data.budget.flight_estimate_inr.toLocaleString()}`;
+    if (budStay) budStay.textContent = `₹${data.budget.stay_per_night_inr.toLocaleString()}`;
+    if (recText) recText.textContent = data.budget.recommendation;
+
+    const effScore = document.getElementById("agent-efficiency-score");
+    const gaugeFill = document.getElementById("agent-gauge-fill");
+    const logDist = document.getElementById("agent-logistics-dist");
+    const logTime = document.getElementById("agent-logistics-time");
+    if (effScore) effScore.textContent = `${data.logistics.route_efficiency_score}%`;
+    if (gaugeFill) gaugeFill.style.width = `${data.logistics.route_efficiency_score}%`;
+    if (logDist) logDist.textContent = `${data.logistics.total_transit_km} km`;
+    if (logTime) logTime.textContent = `${data.logistics.estimated_travel_hours} hrs`;
+
+    const altElem = document.getElementById("agent-safety-altitude");
+    const altRisk = document.getElementById("agent-safety-risk");
+    const altWeather = document.getElementById("agent-safety-weather");
+    if (altElem) altElem.textContent = `${data.safety.altitude_meters.toLocaleString()} m`;
+    if (altRisk) altRisk.textContent = data.safety.altitude_risk;
+    if (altWeather) altWeather.textContent = data.safety.seasonal_weather;
+
+    const ecoBadge = document.getElementById("agent-eco-badge");
+    const flCO2 = document.getElementById("agent-flight-co2");
+    const trCO2 = document.getElementById("agent-train-co2");
+    const offCost = document.getElementById("agent-offset-cost");
+    if (ecoBadge) ecoBadge.textContent = data.eco.eco_score;
+    if (flCO2) flCO2.textContent = `${data.eco.flight_co2_kg} kg CO₂`;
+    if (trCO2) trCO2.textContent = `${data.eco.train_co2_kg} kg CO₂ (-82%)`;
+    if (offCost) offCost.textContent = `₹${data.eco.carbon_offset_cost_inr}`;
+
+    // Update map with waypoints
+    initOrUpdateMap(data.waypoints);
+  } catch (err) {
+    console.error("Swarm planning error:", err);
+  }
+}
+
+// Wire Swarm controls
+const runSwarmBtn = document.getElementById("run-swarm-btn");
+const swarmDestInput = document.getElementById("swarm-dest-input");
+const loadSampleSwarmBtn = document.getElementById("load-sample-swarm-btn");
+
+if (runSwarmBtn && swarmDestInput) {
+  runSwarmBtn.addEventListener("click", () => {
+    const dest = swarmDestInput.value.trim() || "Manali";
+    executeSwarm(dest, 3);
+  });
+}
+
+if (loadSampleSwarmBtn) {
+  loadSampleSwarmBtn.addEventListener("click", () => {
+    executeSwarm("Manali", 3);
+  });
+}
+
+// Wire Export Buttons
+const exportIcsBtn = document.getElementById("export-ics-btn");
+if (exportIcsBtn) {
+  exportIcsBtn.addEventListener("click", async () => {
+    const dest = (activeSwarmPlan && activeSwarmPlan.destination) || "Manali";
+    try {
+      const res = await fetch("/api/swarm/export-calendar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          destination: dest,
+          duration_days: (activeSwarmPlan && activeSwarmPlan.duration_days) || 3,
+        }),
+      });
+      if (!res.ok) throw new Error("Export failed");
+      const blob = await res.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${dest.toLowerCase()}_itinerary.ics`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      alert("Calendar export failed: " + err.message);
+    }
+  });
+}
+
+const exportPassportBtn = document.getElementById("export-passport-btn");
+if (exportPassportBtn) {
+  exportPassportBtn.addEventListener("click", async () => {
+    const dest = (activeSwarmPlan && activeSwarmPlan.destination) || "Manali";
+    try {
+      const res = await fetch("/api/swarm/export-passport", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          destination: dest,
+          duration_days: (activeSwarmPlan && activeSwarmPlan.duration_days) || 3,
+        }),
+      });
+      if (!res.ok) throw new Error("Passport generation failed");
+      const html = await res.text();
+      const newWin = window.open("", "_blank");
+      if (newWin) {
+        newWin.document.write(html);
+        newWin.document.close();
+      }
+    } catch (err) {
+      alert("Passport generation failed: " + err.message);
+    }
+  });
+}
+
+// Auto-run initial swarm demo on load
+setTimeout(() => {
+  executeSwarm("Manali", 3);
+}, 600);

@@ -1,0 +1,112 @@
+[
+  {
+    "provider_name": "Amadeus GDS",
+    "airline": "Air India",
+    "flight_number": "AI-101",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T08:00:00",
+    "arrival_time": "2026-10-15T10:15:00",
+    "price_inr": 5400.0,
+    "deep_link": "https://airindia.com/select?from=DEL&to=BOM"
+  },
+  {
+    "provider_name": "Duffel NDC",
+    "airline": "IndiGo",
+    "flight_number": "6E-205",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T09:30:00",
+    "arrival_time": "2026-10-15T11:45:00",
+    "price_inr": 4800.0,
+    "deep_link": "https://goindigo.in/booking?from=DEL&to=BOM"
+  },
+  {
+    "provider_name": "MakeMyTrip OTA",
+    "airline": "IndiGo",
+    "flight_number": "6E-205",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T09:30:00",
+    "arrival_time": "2026-10-15T11:45:00",
+    "price_inr": 4650.0,
+    "deep_link": "https://makemytrip.com/flights?from=DEL&to=BOM"
+  },
+  {
+    "provider_name": "MakeMyTrip OTA",
+    "airline": "Vistara",
+    "flight_number": "UK-945",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T14:00:00",
+    "arrival_time": "2026-10-15T16:15:00",
+    "price_inr": 6100.0,
+    "deep_link": "https://makemytrip.com/flights?from=DEL&to=BOM"
+  },
+  {
+    "provider_name": "Amadeus GDS",
+    "airline": "Vistara",
+    "flight_number": "UK-945",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T14:00:00",
+    "arrival_time": "2026-10-15T16:15:00",
+    "price_inr": 6250.0,
+    "deep_link": "https://vistara.com/select?from=DEL&to=BOM"
+  },
+  {
+    "provider_name": "Duffel NDC",
+    "airline": "Vistara",
+    "flight_number": "UK-945",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T14:00:00",
+    "arrival_time": "2026-10-15T16:15:00",
+    "price_inr": 6200.0,
+    "deep_link": "https://vistara.com/booking?from=DEL&to=BOM"
+  },
+  {
+    "provider_name": "Amadeus GDS",
+    "airline": "Air India",
+    "flight_number": "AI-302",
+    "origin": "BOM",
+    "destination": "DEL",
+    "departure_time": "2026-10-15T11:00:00",
+    "arrival_time": "2026-10-15T13:15:00",
+    "price_inr": 5100.0,
+    "deep_link": "https://airindia.com/select?from=BOM&to=DEL"
+  },
+  {
+    "provider_name": "MakeMyTrip OTA",
+    "airline": "Air India",
+    "flight_number": "AI-302",
+    "origin": "BOM",
+    "destination": "DEL",
+    "departure_time": "2026-10-15T11:00:00",
+    "arrival_time": "2026-10-15T13:15:00",
+    "price_inr": 4990.0,
+    "deep_link": "https://makemytrip.com/flights?from=BOM&to=DEL"
+  },
+  {
+    "provider_name": "Kiwi.com Tequila",
+    "airline": "SpiceJet",
+    "flight_number": "SG-123",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T18:30:00",
+    "arrival_time": "2026-10-15T20:50:00",
+    "price_inr": 4100.0,
+    "deep_link": "https://kiwi.com/en/search/results/del/bom/2026-10-15"
+  },
+  {
+    "provider_name": "MakeMyTrip OTA",
+    "airline": "SpiceJet",
+    "flight_number": "SG-123",
+    "origin": "DEL",
+    "destination": "BOM",
+    "departure_time": "2026-10-15T18:30:00",
+    "arrival_time": "2026-10-15T20:50:00",
+    "price_inr": 4200.0,
+    "deep_link": "https://makemytrip.com/flights?from=DEL&to=BOM"
+  }
+]

@@ -3,37 +3,6 @@
 A premium python web application built using **Clean Architecture** patterns, leveraging **FastAPI** for real-time Server-Sent Events (SSE) streaming and **ChromaDB** for semantic vector search over travel itineraries.
 
 ---
-
-## 🌟 Features
-
-- **Clean Architecture Directory Structure**: Clear boundary separation between Domain, Application, Infrastructure, and Presentation layers.
-- **Unified 1-API Engine (`POST /api/unified`)**: Single synchronous endpoint handling AI Chat, FAQ training, PDF training, Website training, MongoDB trips training, and Itinerary Planning all in 1 row.
-- **Dynamic API Syncing**: Dynamically loads, maps, and stores travel itineraries from MongoDB or external Trvios API to ChromaDB.
-- **Deep Semantic Querying**: Custom indexes including detailed highlights and day-by-day itinerary schedules.
-- **SSE Streaming Answers**: Real-time natural language answers streaming token-by-token.
-- **Premium User Experience**: Responsive layout with modern Outfit typography, glassmorphism components, and interactive slide-out drawer revealing full timeline itineraries.
-- **Graceful Fallbacks**: Local word-by-word streamer fallback if no OpenAI key is configured.
-
----
-
-## 📬 Postman API Collection & Sharing Guide
-
-All APIs are pre-configured in `postman_collection.json`. You can share or import all APIs using any of the following methods:
-
-### Option 1: Direct GitHub Link (Fastest)
-1. Open **Postman** -> Click **Import** (top left).
-2. Paste this URL:
-   `https://raw.githubusercontent.com/Muskanyadav29/ai-voice-assistant/main/postman_collection.json`
-3. Click **Import** — all 9 API endpoints will be imported into your Postman workspace!
-
-### Option 2: Share via OpenAPI / Swagger UI
-When the server is running, open the interactive browser documentation:
-- **Swagger UI:** `http://localhost:8000/docs`
-- **ReDoc UI:** `http://localhost:8000/redoc`
-- **OpenAPI JSON Spec:** `http://localhost:8000/openapi.json`
-
----
-
 ## 📁 Folder Structure & Architecture
 
 ```text

@@ -44,6 +44,8 @@ from clean_app.application.use_cases.get_place_details import GetPlaceDetailsUse
 from clean_app.infrastructure.extraction.pdf_extractor import PdfExtractor
 from clean_app.infrastructure.extraction.web_extractor import WebExtractor
 from clean_app.infrastructure.extraction.image_extractor import ImageExtractor
+from clean_app.application.use_cases.multi_agent_swarm import MultiAgentSwarmUseCase
+from clean_app.application.use_cases.export_itinerary import ExportItineraryUseCase
 
 
 @dataclass
@@ -83,6 +85,8 @@ class AppContainer:
     google_directions_service: GoogleDirectionsService = None
     currency_service: CurrencyService = None
     modify_itinerary: ModifyItineraryUseCase = None
+    multi_agent_swarm: MultiAgentSwarmUseCase = None
+    export_itinerary: ExportItineraryUseCase = None
 
 
 def build_trip_repository(settings: Settings) -> TripRepository:
@@ -146,6 +150,11 @@ def build_container(settings: Settings | None = None) -> AppContainer:
         static_itinerary_engine=static_itinerary_engine,
         google_places_service=google_places_service,
     )
+    multi_agent_swarm_use_case = MultiAgentSwarmUseCase(
+        trip_repo=trip_repository,
+        vector_store=vector_store,
+    )
+    export_itinerary_use_case = ExportItineraryUseCase()
 
     return AppContainer(
         settings=resolved_settings,
@@ -177,6 +186,8 @@ def build_container(settings: Settings | None = None) -> AppContainer:
         ingest_faq=ingest_faq_use_case,
         index_mongo_trips=index_mongo_trips_use_case,
         plan_itinerary=plan_itinerary_use_case,
+        multi_agent_swarm=multi_agent_swarm_use_case,
+        export_itinerary=export_itinerary_use_case,
 
         chat_with_trips=ChatWithTripsUseCase(
             vector_store=vector_store,

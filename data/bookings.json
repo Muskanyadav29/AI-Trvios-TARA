@@ -70,5 +70,149 @@
     "booking_date": "2026-07-13",
     "price": 5499.0,
     "status": "Confirmed"
+  },
+  {
+    "id": "TRV-34203",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-23",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-47845",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-23",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-34094",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-24",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-82981",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-24",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-39848",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-24",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-92033",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-24",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-69150",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-24",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-38478",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-92190",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-18689",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-67898",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-69572",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-53043",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-59638",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-51536",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-07-30",
+    "price": 4100.0,
+    "status": "Confirmed"
+  },
+  {
+    "id": "TRV-42767",
+    "trip_id": "SpiceJet_SG-123",
+    "trip_title": "Flight: SpiceJet SG-123 (DEL to BOM)",
+    "customer_name": "Valued Customer",
+    "booking_date": "2026-11-29",
+    "price": 4100.0,
+    "status": "Confirmed"
   }
 ]

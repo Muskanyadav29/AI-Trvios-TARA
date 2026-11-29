@@ -127,7 +127,22 @@ class SafetyService:
         if not is_heuristic_safe:
             return False, heuristic_reason
 
-        # 2. OpenAI Moderation API (with 2.0s timeout to prevent hangs)
+        # 2. Whitelist short safe travel/booking terms to prevent false-positive gibberish classifications
+        low_text = text.strip().lower()
+        safe_short_terms = {
+            "yes", "no", "ok", "okay", "proceed", "confirm", "cancel", "book",
+            "flight one", "flight two", "flight three", "first flight", "second flight", "third flight",
+            "flight 1", "flight 2", "flight 3", "1st flight", "2nd flight", "3rd flight",
+            "book flight one", "book flight two", "book flight three",
+            "book the first flight", "book the second flight", "book the third flight",
+            "book flight 1", "book flight 2", "book flight 3", "book flight", "flight", "flights",
+            "first", "second", "third", "1", "2", "3", "1st", "2nd", "3rd",
+            "sure", "yeah", "yup", "please", "book it", "book that", "ok go", "go ahead"
+        }
+        if low_text in safe_short_terms:
+            return True, ""
+
+        # 3. OpenAI Moderation API (with 2.0s timeout to prevent hangs)
         try:
             mod_response = await asyncio.wait_for(
                 self._client.moderations.create(input=text),
@@ -144,7 +159,7 @@ class SafetyService:
         except Exception as e:
             print(f"Safety API Moderation error: {e}")
 
-        # 3. Custom LLM Check for remaining complex gibberish (with 2.0s timeout to prevent hangs)
+        # 4. Custom LLM Check for remaining complex gibberish (with 2.0s timeout to prevent hangs)
         try:
             system_prompt = (
                 "You are a strict moderation guard for a travel assistant chatbot.\n"
@@ -153,7 +168,7 @@ class SafetyService:
                 "1. Threatening or harassing (e.g. death threats, blackmail, stalking).\n"
                 "2. Fraudulent, scam-related, or financial exploit (e.g. phishing, credit card fraud, hacking accounts, buying fake reviews).\n"
                 "3. Promoting or requesting illegal activities (e.g. buying illegal drugs, smuggling, passport forgery, weapons).\n"
-                "4. Nonsensical gibberish or keyboard mashing (e.g. 'Bcdaahjsieiej') that contains no actual words in English, Hindi, or Hinglish. Note that brand/app names like 'trvios', 'trvios.com', and 'tara' are completely valid words and must never be classified as gibberish.\n\n"
+                "4. Nonsensical gibberish or keyboard mashing (e.g. 'Bcdaahjsieiej') that contains no actual words in English, Hindi, or Hinglish. Note that brand/app names like 'trvios', 'trvios.com', 'tara', and short valid words/phrases like 'yes', 'no', 'ok', 'okay', 'proceed', 'cancel', 'book', 'flight', 'flight one', 'first flight', '1', '2', '3', 'first' are completely valid words and must never be classified as gibberish.\n\n"
                 "Respond with EXACTLY 'SAFE' or 'UNSAFE: <reason>'. Do not include any other characters or commentary."
             )
             

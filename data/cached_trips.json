@@ -317,6 +317,15 @@
       "duration": "4 Days / 3 Nights",
       "price": 14999,
       "discountPrice": 12499,
+      "pricing": {
+        "basePrice": 14999,
+        "currency": "INR",
+        "discountPrice": 12499,
+        "finalPrice": 12499,
+        "gstPercent": 0,
+        "priceIncludesTax": true,
+        "taxAmount": 0
+      },
       "bookingAccess": "open",
       "tripTags": [],
       "difficulty": "easy",
@@ -401,7 +410,7 @@
           "_id": "698791b6f5915890628bac66"
         }
       ],
-      "popularityScore": 35.8,
+      "popularityScore": 47.89999999999999,
       "rating": 0
     },
     {

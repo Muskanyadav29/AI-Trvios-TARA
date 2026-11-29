@@ -866,51 +866,155 @@ class ChatWithTripsUseCase:
                     await asyncio.sleep(0.01)
 
         elif analysis.intent == "BOOKING":
-            # Booking Handler: attempt to resolve trip to book
+            # Booking Handler: attempt to resolve trip or flight to book
             matched_trip = None
-            trip_ref = analysis.entities.trip_id or analysis.entities.destination
+            booking_flight = False
+            selected_flight = None
+            origin, destination, date = None, None, None
+            
+            # Check conversation history for a flight search context
+            import re
+            is_flight_context = False
+            for msg in reversed(history):
+                if msg["role"] == "assistant":
+                    content = msg["content"]
+                    # Try text mode regex
+                    match_text = re.search(r"Flight Price Comparison:\s*([A-Za-z]{3})\s*to\s*([A-Za-z]{3})\s*\((\d{4}-\d{2}-\d{2})\)", content)
+                    if match_text:
+                        origin = match_text.group(1).upper()
+                        destination = match_text.group(2).upper()
+                        date = match_text.group(3)
+                        is_flight_context = True
+                        break
+                    # Try voice mode regex
+                    match_voice = re.search(r"flights\s+from\s+([A-Za-z]{3})\s+to\s+([A-Za-z]{3})\s+on\s+(\d{4}-\d{2}-\d{2})", content, re.IGNORECASE)
+                    if match_voice:
+                        origin = match_voice.group(1).upper()
+                        destination = match_voice.group(2).upper()
+                        date = match_voice.group(3)
+                        is_flight_context = True
+                        break
 
-            if trip_ref:
-                all_trips = self._trip_repo.get_all()
-                # Try index matching first (e.g. "1", "first")
-                if trip_ref.isdigit():
-                    idx = int(trip_ref) - 1
-                    if 0 <= idx < len(all_trips):
-                        matched_trip = all_trips[idx]
-                elif trip_ref.lower() in ["first", "1st"]:
-                    if len(all_trips) > 0:
-                        matched_trip = all_trips[0]
-                elif trip_ref.lower() in ["second", "2nd"]:
-                    if len(all_trips) > 1:
-                        matched_trip = all_trips[1]
-                elif trip_ref.lower() in ["third", "3rd"]:
-                    if len(all_trips) > 2:
-                        matched_trip = all_trips[2]
+            low_query = request.query.lower()
+            
+            # Check if user query specifically mentions booking a flight
+            if "flight" in low_query:
+                booking_flight = True
+
+            # Also, if we have flight context, and the query is a simple confirmation
+            if is_flight_context and not booking_flight:
+                confirm_words = ["yes", "yeah", "yup", "sure", "proceed", "book it", "book that", "ok", "okay", "please", "confirm"]
+                if any(w in low_query.split() for w in confirm_words) or low_query.strip() in confirm_words:
+                    booking_flight = True
+
+            if booking_flight and is_flight_context:
+                # Retrieve the flights matching the context route and date
+                from clean_app.presentation.api.routes.flights import FlightPriceComparisonEngine
+                engine = FlightPriceComparisonEngine()
+                flight_res = await engine.search_and_compare(origin, destination, date)
+                flights_list = flight_res.get("flights", [])
                 
-                # If not matched yet, try searching by id or title substring
-                if not matched_trip:
-                    for t in all_trips:
-                        if t.id == trip_ref or trip_ref.lower() in t.title.lower() or trip_ref.lower() in t.destination.lower():
-                            matched_trip = t
+                if flights_list:
+                    # Determine flight index from user query
+                    target_flight_index = 0
+                    if any(w in low_query for w in ["second", "2nd", "flight 2", "flight two"]):
+                        target_flight_index = 1
+                    elif any(w in low_query for w in ["third", "3rd", "flight 3", "flight three"]):
+                        target_flight_index = 2
+                    
+                    # Try to match flight number or airline name
+                    for fl in flights_list:
+                        fl_num = fl["flight_number"].lower()
+                        airline = fl["airline"].lower()
+                        if fl_num in low_query or airline in low_query:
+                            selected_flight = fl
                             break
+                    
+                    if not selected_flight:
+                        if target_flight_index < len(flights_list):
+                            selected_flight = flights_list[target_flight_index]
+                        else:
+                            selected_flight = flights_list[0]
 
-            if matched_trip:
+            if selected_flight:
                 try:
-                    booking = self._book_trip_use_case.execute(matched_trip.id, "Valued Customer")
-                    booking_msg = (
-                        f"🎉 **Booking Confirmed!**\n\n"
-                        f"I have successfully registered your trip:\n"
-                        f"- **Package:** {matched_trip.title}\n"
-                        f"- **Destination:** {matched_trip.destination}, {matched_trip.country}\n"
-                        f"- **Booking Code:** {booking.id}\n"
-                        f"- **Price:** INR {booking.price:,.2f}\n"
-                        f"- **Date:** {booking.booking_date}\n\n"
-                        f"Your booking is confirmed! You can view it in the Bookings section."
+                    import random
+                    import datetime
+                    from clean_app.domain.entities.booking import Booking
+                    
+                    booking_num = random.randint(10000, 99999)
+                    booking_id = f"TRV-{booking_num}"
+                    today_str = datetime.date.today().isoformat()
+                    
+                    booking = Booking(
+                        id=booking_id,
+                        trip_id=selected_flight["flight_key"],
+                        trip_title=f"Flight: {selected_flight['airline']} {selected_flight['flight_number']} ({origin} to {destination})",
+                        customer_name="Valued Customer",
+                        booking_date=today_str,
+                        price=selected_flight["cheapest_price_inr"],
+                        status="Confirmed",
                     )
+                    self._booking_repo.save(booking)
+                    
+                    if request.voice_mode:
+                        booking_msg = f"Your flight on {selected_flight['airline']} from {origin} to {destination} is successfully booked! Your booking code is {booking_id}."
+                    else:
+                        booking_msg = (
+                            f"🎉 **Flight Booking Confirmed!**\n\n"
+                            f"I have successfully booked your flight:\n"
+                            f"- **Flight:** {selected_flight['airline']} ({selected_flight['flight_number']})\n"
+                            f"- **Route:** {origin} ➔ {destination}\n"
+                            f"- **Provider:** {selected_flight['best_provider']}\n"
+                            f"- **Booking Code:** {booking.id}\n"
+                            f"- **Price:** INR {booking.price:,.2f}\n"
+                            f"- **Date:** {booking.booking_date}\n\n"
+                            f"Your flight booking is confirmed! You can view it in the Bookings section."
+                        )
                 except Exception as e:
-                    booking_msg = f"Sorry, I encountered an issue booking that trip: {e}"
+                    booking_msg = f"Sorry, I encountered an issue booking the flight: {e}"
             else:
-                booking_msg = "Which trip would you like to book? Please specify the exact name of the tour or package."
+                # Regular trip booking logic
+                trip_ref = analysis.entities.trip_id or analysis.entities.destination
+                if trip_ref:
+                    all_trips = self._trip_repo.get_all()
+                    if trip_ref.isdigit():
+                        idx = int(trip_ref) - 1
+                        if 0 <= idx < len(all_trips):
+                            matched_trip = all_trips[idx]
+                    elif trip_ref.lower() in ["first", "1st"]:
+                        if len(all_trips) > 0:
+                            matched_trip = all_trips[0]
+                    elif trip_ref.lower() in ["second", "2nd"]:
+                        if len(all_trips) > 1:
+                            matched_trip = all_trips[1]
+                    elif trip_ref.lower() in ["third", "3rd"]:
+                        if len(all_trips) > 2:
+                            matched_trip = all_trips[2]
+                    
+                    if not matched_trip:
+                        for t in all_trips:
+                            if t.id == trip_ref or trip_ref.lower() in t.title.lower() or trip_ref.lower() in t.destination.lower():
+                                matched_trip = t
+                                break
+
+                if matched_trip:
+                    try:
+                        booking = self._book_trip_use_case.execute(matched_trip.id, "Valued Customer")
+                        booking_msg = (
+                            f"🎉 **Booking Confirmed!**\n\n"
+                            f"I have successfully registered your trip:\n"
+                            f"- **Package:** {matched_trip.title}\n"
+                            f"- **Destination:** {matched_trip.destination}, {matched_trip.country}\n"
+                            f"- **Booking Code:** {booking.id}\n"
+                            f"- **Price:** INR {booking.price:,.2f}\n"
+                            f"- **Date:** {booking.booking_date}\n\n"
+                            f"Your booking is confirmed! You can view it in the Bookings section."
+                        )
+                    except Exception as e:
+                        booking_msg = f"Sorry, I encountered an issue booking that trip: {e}"
+                else:
+                    booking_msg = "Which trip would you like to book? Please specify the exact name of the tour or package."
 
             for word in booking_msg.split(" "):
                 yield {"type": "token", "content": word + " "}
@@ -964,6 +1068,75 @@ class ChatWithTripsUseCase:
                 async for token in self._chat_service.stream_answer(analysis.cleaned_query, results, knowledge_results, request.voice_mode):
                     yield {"type": "token", "content": token}
                     answer_chunks.append(token)
+
+        elif analysis.intent == "FLIGHT_COMPARE":
+            from clean_app.presentation.api.routes.flights import FlightPriceComparisonEngine
+            engine = FlightPriceComparisonEngine()
+            
+            origin = (analysis.entities.origin or "DEL").upper()
+            destination = (analysis.entities.destination or "BOM").upper()
+            
+            if len(destination) != 3:
+                city_to_code = {
+                    "DELHI": "DEL", "MUMBAI": "BOM", "BANGALORE": "BLR", "BENGALURU": "BLR",
+                    "KOLKATA": "CCU", "CHENNAI": "MAA", "HYDERABAD": "HYD", "GOA": "GOI",
+                    "JAIPUR": "JAI", "SRINAGAR": "SXR", "UDAIPUR": "UDR", "MANALI": "KUV",
+                }
+                destination = city_to_code.get(destination, "BOM")
+                
+            if len(origin) != 3:
+                city_to_code = {
+                    "DELHI": "DEL", "MUMBAI": "BOM", "BANGALORE": "BLR", "BENGALURU": "BLR",
+                    "KOLKATA": "CCU", "CHENNAI": "MAA", "HYDERABAD": "HYD", "GOA": "GOI",
+                    "JAIPUR": "JAI", "SRINAGAR": "SXR", "UDAIPUR": "UDR", "MANALI": "KUV",
+                }
+                origin = city_to_code.get(origin, "DEL")
+
+            date = analysis.entities.date or "2026-10-15"
+            import re
+            if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+                date = "2026-10-15"
+                
+            res = await engine.search_and_compare(origin, destination, date)
+            
+            if request.voice_mode:
+                if not res.get("flights"):
+                    speech = f"I'm sorry, I couldn't find any available flights from {origin} to {destination} on {date}. Would you like me to try another date?"
+                else:
+                    cheapest = res["flights"][0]
+                    speech = (
+                        f"I found {res['total_flights_found']} flights from {origin} to {destination} on {date}. "
+                        f"The cheapest option is with {cheapest['airline']} for {int(cheapest['cheapest_price_inr'])} rupees via {cheapest['best_provider']}. "
+                        f"Would you like me to proceed with booking?"
+                    )
+                for word in speech.split(" "):
+                    yield {"type": "token", "content": word + " "}
+                    answer_chunks.append(word + " ")
+                    await asyncio.sleep(0.01)
+            else:
+                if not res.get("flights"):
+                    msg = f"📭 No flights found from **{origin}** to **{destination}** on **{date}**. Try DEL to BOM."
+                else:
+                    msg = f"✈️ **Flight Price Comparison: {origin} to {destination} ({date})**\n\n"
+                    msg += "We compared multiple airlines across Amadeus GDS, Duffel NDC, and MakeMyTrip OTA:\n\n"
+                    
+                    for idx, flight in enumerate(res["flights"]):
+                        timing_str = f"{flight['departure'].split('T')[1][:5]} ➔ {flight['arrival'].split('T')[1][:5]}"
+                        msg += f"### {idx+1}. {flight['airline']} ({flight['flight_number']})\n"
+                        msg += f"* 🕒 **Schedule:** {timing_str} | Cheapest Price: **₹{flight['cheapest_price_inr']:,.0f}** via *{flight['best_provider']}*\n\n"
+                        msg += "Comparing deals for this flight:\n"
+                        msg += "| Provider | Price (INR) | Link |\n"
+                        msg += "|---|---|---|\n"
+                        for deal in flight["all_provider_prices"]:
+                            msg += f"| {deal['provider']} | ₹{deal['price_inr']:,.0f} | [Book Deal]({deal['deep_link']}) |\n"
+                        msg += "\n---\n\n"
+                        
+                    msg += "Let me know if you would like me to book any of these options!"
+                
+                for word in msg.split(" "):
+                    yield {"type": "token", "content": word + " "}
+                    answer_chunks.append(word + " ")
+                    await asyncio.sleep(0.01)
 
         elif analysis.intent == "SPLIT_BILL":
             # Platform details about bill splitting/calculator

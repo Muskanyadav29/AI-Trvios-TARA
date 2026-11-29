@@ -23,6 +23,7 @@ class Settings:
     trip_source: str = "trvios"
     sarvam_api_key: str | None = None
     trvios_api_key: str | None = None
+    serpapi_key: str | None = None
     google_places_api_key: str = "AIzaSyCcJn4CxZmLGoNXB2G10XV2N4K_gqRK6ww"
     mongodb_uri: str = "mongodb://localhost:27017"
     mongodb_db_name: str = "trip_chat"
@@ -38,6 +39,7 @@ class Settings:
         openai_key = os.getenv("OPENAI_API_KEY")
         sarvam_key = os.getenv("SARVAM_API_KEY")
         trvios_key = os.getenv("TRVIOS_API_KEY")
+        serpapi_key_env = os.getenv("SERPAPI_KEY")
         return cls(
             app_env=os.getenv("APP_ENV", "development"),
             app_debug=os.getenv("APP_DEBUG", "false").lower() == "true",
@@ -55,6 +57,7 @@ class Settings:
             trip_source=os.getenv("TRIP_SOURCE", "trvios").lower(),
             sarvam_api_key=sarvam_key if sarvam_key else None,
             trvios_api_key=trvios_key if trvios_key else None,
+            serpapi_key=serpapi_key_env if serpapi_key_env else None,
             google_places_api_key=os.getenv("GOOGLE_PLACES_API_KEY", "AIzaSyCcJn4CxZmLGoNXB2G10XV2N4K_gqRK6ww"),
             mongodb_uri=os.getenv("MONGODB_URI", "mongodb://localhost:27017"),
             mongodb_db_name=os.getenv("MONGODB_DB_NAME", "trip_chat"),

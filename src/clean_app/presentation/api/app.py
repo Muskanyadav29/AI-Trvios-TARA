@@ -8,7 +8,7 @@ from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 
 from clean_app.presentation.api.dependencies import AppContainer, build_container
-from clean_app.presentation.api.routes import chat, trips, bookings, places, ingest, train, itinerary, unified
+from clean_app.presentation.api.routes import chat, trips, bookings, places, ingest, train, itinerary, unified, flights, swarm
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 
@@ -51,6 +51,18 @@ def create_app(container: AppContainer | None = None) -> FastAPI:
     app.include_router(ingest.router, prefix="/api")
     app.include_router(train.router, prefix="/api")
     app.include_router(itinerary.router, prefix="/api")
+    app.include_router(flights.router, prefix="/api")
+    app.include_router(swarm.router, prefix="/api")
+
+    @app.middleware("http")
+    async def add_no_cache_headers(request, call_next):
+        response = await call_next(request)
+        path = request.url.path
+        if path.endswith((".html", ".js", ".css")):
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Expires"] = "0"
+        return response
 
     if WEB_DIR.is_dir():
         app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

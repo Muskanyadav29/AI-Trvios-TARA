@@ -60,3 +60,4 @@ mongodb-data/
 mongodb-portable/
 .places_fallback_state.json
 
+data/chroma_backup_corrupted/

@@ -15,6 +15,8 @@ logger = get_logger(__name__)
 class ParsedEntities:
     """Entities extracted from user query."""
     destination: str | None = None
+    origin: str | None = None
+    date: str | None = None
     min_budget: float | None = None
     max_budget: float | None = None
     duration_days: int | None = None
@@ -32,7 +34,7 @@ class ParsedEntities:
 @dataclass
 class IntentNERResult:
     """Result containing classification and parsed values."""
-    intent: str  # ITINERARY, HOTEL_SEARCH, RESTAURANT_SEARCH, WEATHER, BOOKING, PRICE_QUERY, SPLIT_BILL, GENERAL_QNA
+    intent: str  # ITINERARY, HOTEL_SEARCH, RESTAURANT_SEARCH, WEATHER, BOOKING, PRICE_QUERY, SPLIT_BILL, GENERAL_QNA, FLIGHT_COMPARE
     cleaned_query: str
     language: str
     entities: ParsedEntities
@@ -88,11 +90,13 @@ class IntentNERService:
             f"{history_context}\n\n"
             "The JSON output MUST follow this schema:\n"
             "{\n"
-            "  \"intent\": \"ITINERARY\" | \"ITINERARY_MODIFY\" | \"TRIP_RECOMMENDATION\" | \"WEATHER_BASED_TRIP\" | \"MOOD_BASED_TRIP\" | \"HOTEL_SEARCH\" | \"RESTAURANT_SEARCH\" | \"WEATHER\" | \"BOOKING\" | \"PRICE_QUERY\" | \"SPLIT_BILL\" | \"GENERAL_QNA\" | \"LIST_TRIPS\",\n"
+            "  \"intent\": \"ITINERARY\" | \"ITINERARY_MODIFY\" | \"TRIP_RECOMMENDATION\" | \"WEATHER_BASED_TRIP\" | \"MOOD_BASED_TRIP\" | \"HOTEL_SEARCH\" | \"RESTAURANT_SEARCH\" | \"WEATHER\" | \"BOOKING\" | \"PRICE_QUERY\" | \"SPLIT_BILL\" | \"GENERAL_QNA\" | \"LIST_TRIPS\" | \"FLIGHT_COMPARE\",\n"
             "  \"cleaned_query\": \"spell-corrected and finalized query string\",\n"
             "  \"language\": \"detected language code, e.g. 'en', 'hi'\",\n"
             "  \"entities\": {\n"
-            "    \"destination\": \"city, state, region, or country (string, or null if none)\",\n"
+            "    \"destination\": \"city, state, region, or country of arrival/target (string, or null if none)\",\n"
+            "    \"origin\": \"3-letter airport code or city name of departure (string, or null if none)\",\n"
+            "    \"date\": \"departure date in YYYY-MM-DD format (string, or null if none)\",\n"
             "    \"min_budget\": \"minimum budget numeric value if mentioned (float, or null)\",\n"
             "    \"max_budget\": \"maximum budget numeric value if mentioned (float, or null)\",\n"
             "    \"duration_days\": \"duration of trip in days if mentioned (integer, or null)\",\n"
@@ -107,6 +111,7 @@ class IntentNERService:
             "  }\n"
             "}\n\n"
             "Intent guidelines:\n"
+            "- FLIGHT_COMPARE: User wants to search, list, or compare flight prices or schedules between two cities/airports (e.g. 'compare flights from Delhi to Mumbai', 'cheapest flights DEL to BOM on 2026-10-15', 'find flights next week').\n"
             "- ITINERARY: User wants to generate, schedule, or view a multi-day travel plan or schedule for a SPECIFIC destination (e.g., 'plan a 3-day trip to Manali', 'let's go to Shimla').\n"
             "- ITINERARY_MODIFY: User wants to edit, swap, customize, change, insert, or delete items/activities/stops in an existing itinerary (e.g., 'replace hotel X with Y', 'remove attraction A', 'add dinner at Z').\n"
             "- TRIP_RECOMMENDATION: User wants travel recommendations or destination suggestions without a specific weather or mood context (e.g. 'suggest a weekend getaway', 'recommend a trip').\n"
@@ -164,6 +169,8 @@ class IntentNERService:
 
             entities = ParsedEntities(
                 destination=ent_dict.get("destination"),
+                origin=ent_dict.get("origin"),
+                date=ent_dict.get("date"),
                 min_budget=_safe_float(ent_dict.get("min_budget")),
                 max_budget=_safe_float(ent_dict.get("max_budget")),
                 duration_days=_safe_int(ent_dict.get("duration_days")),
@@ -205,7 +212,11 @@ class IntentNERService:
                     detected_mood = kw
                     break
 
-            if any(w in low_query for w in ["replace", "swap", "remove stop", "attraction swap", "hotel change", "substitute"]):
+            if "book" in low_query or "reserve" in low_query:
+                fallback_intent = "BOOKING"
+            elif any(w in low_query for w in ["flight", "fly", "flights", "airfare", "skyscanner"]):
+                fallback_intent = "FLIGHT_COMPARE"
+            elif any(w in low_query for w in ["replace", "swap", "remove stop", "attraction swap", "hotel change", "substitute"]):
                 fallback_intent = "ITINERARY_MODIFY"
             elif any(w in low_query for w in ["list all", "show all", "all trips", "list trips", "show trips", "get all trips", "every trip"]):
                 fallback_intent = "LIST_TRIPS"
@@ -219,8 +230,6 @@ class IntentNERService:
                 fallback_intent = "RESTAURANT_SEARCH"
             elif "weather" in low_query or "forecast" in low_query or "temperature" in low_query or "climate" in low_query:
                 fallback_intent = "WEATHER"
-            elif "book" in low_query or "reserve" in low_query:
-                fallback_intent = "BOOKING"
             elif any(w in low_query for w in ["price", "cost", "budget", "under", "inr", "affordable", "cheap"]) or detected_mood is not None:
                 fallback_intent = "PRICE_QUERY"
             elif "split" in low_query or "bill" in low_query or "expense" in low_query or "calculator" in low_query:
@@ -256,16 +265,61 @@ class IntentNERService:
                     val *= 1000
                 min_budget = val
 
-            # extract destination
+            # extract destination and origin
+            detected_origin = None
             detected_dest = None
-            destinations = [
-                "manali", "udaipur", "goa", "shimla", "varanasi", "rishikesh", 
-                "agra", "munnar", "ooty", "ladakh", "alleppey", "sikkim", "jaipur"
-            ]
-            for dest in destinations:
-                if dest in low_query:
-                    detected_dest = dest.title()
-                    break
+            
+            city_to_code = {
+                "delhi": "DEL",
+                "mumbai": "BOM",
+                "bangalore": "BLR",
+                "bengaluru": "BLR",
+                "kolkata": "CCU",
+                "chennai": "MAA",
+                "hyderabad": "HYD",
+                "goa": "GOI",
+                "jaipur": "JAI",
+                "srinagar": "SXR",
+                "udaipur": "UDR",
+                "manali": "KUV",
+                "shimla": "SLV",
+                "amritsar": "ATQ",
+                "kochi": "COK",
+            }
+            for city, code in city_to_code.items():
+                if city in low_query:
+                    if f"from {city}" in low_query or f"from the {city}" in low_query:
+                        detected_origin = code
+                    elif f"to {city}" in low_query or f"to the {city}" in low_query:
+                        detected_dest = code
+                    else:
+                        if not detected_dest:
+                            detected_dest = code
+                        elif not detected_origin:
+                            detected_origin = code
+
+            codes = re.findall(r'\b[a-zA-Z]{3}\b', low_query)
+            codes = [c.upper() for c in codes if c.lower() not in ["day", "try", "fly", "low", "for", "the", "and", "usd", "eur", "gbp", "inr", "veg"]]
+            from_to_match = re.search(r'from\s+([a-zA-Z]{3})\s+to\s+([a-zA-Z]{3})', low_query)
+            if from_to_match:
+                detected_origin = from_to_match.group(1).upper()
+                detected_dest = from_to_match.group(2).upper()
+            elif len(codes) >= 2:
+                if not detected_origin:
+                    detected_origin = codes[0]
+                if not detected_dest:
+                    detected_dest = codes[1]
+            elif len(codes) == 1:
+                from_match = re.search(r'from\s+([a-zA-Z]{3})', low_query)
+                to_match = re.search(r'to\s+([a-zA-Z]{3})', low_query)
+                if from_match:
+                    detected_origin = from_match.group(1).upper()
+                if to_match:
+                    detected_dest = to_match.group(1).upper()
+
+            # extract date
+            date_match = re.search(r'\b(\d{4}-\d{2}-\d{2})\b', low_query)
+            detected_date = date_match.group(1) if date_match else "2026-10-15"
 
             # extract duration_days
             duration_match = re.search(r'(\d+)\s*(?:day|night|night\s*day)', low_query)
@@ -282,6 +336,8 @@ class IntentNERService:
 
             parsed_fallback_entities = ParsedEntities(
                 destination=detected_dest,
+                origin=detected_origin,
+                date=detected_date,
                 min_budget=min_budget,
                 max_budget=max_budget,
                 duration_days=duration_days,
